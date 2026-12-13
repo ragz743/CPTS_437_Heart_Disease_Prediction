@@ -65,6 +65,7 @@ CPTS_437_Heart_Disease_Prediction/
 ├── README.md
 ├── baseline_model.py        # baseline models + cross-validation scaffolding
 ├── ensemble_models.py       # Random Forest + XGBoost, error analysis, feature importance
+├── preprocessing_v1.py      # unified dataset, missingness summary, v1 preprocessing pipeline
 ├── data/
 │   ├── processed.cleveland.data
 │   ├── processed.hungarian.data
@@ -80,7 +81,9 @@ CPTS_437_Heart_Disease_Prediction/
     ├── all_models_<tag>.png
     ├── confusion_ensemble_<tag>.png
     ├── error_analysis_<tag>.csv
-    └── rf_importance_<tag>.png
+    ├── rf_importance_<tag>.png
+    ├── missingness_by_site.csv
+    └── missingness_heatmap.png
 ```
 
 ## Setup
@@ -105,6 +108,8 @@ python baseline_model.py --quick                   # small search grids for a fa
 python baseline_model.py --folds 10 --jobs 4       # 10 CV folds, limit to 4 CPU cores
 python ensemble_models.py                          # Random Forest + XGBoost (run baseline_model.py first for the combined chart)
 python ensemble_models.py --drop-features ca thal  # same, without the sparsest features
+python preprocessing_v1.py                         # missingness summary + v1 preprocessed dataset
+python preprocessing_v1.py --drop ca thal          # same, dropping a fixed list instead of using the 50% cutoff
 ```
 
 Paths are resolved from the script's location, so it reads `data/` and writes `results/` correctly from any working directory. A full run takes about 30–60 seconds on a multi-core laptop and a few minutes on a single core. `--quick` finishes in a few seconds.
@@ -136,7 +141,15 @@ From `ensemble_models.py`:
 | `error_analysis_<tag>.csv` | Per-region counts, miss rate and false-alarm rate (binary task only) |
 | `rf_importance_<tag>.png` | Top 15 Random Forest feature importances, fit on the pooled data |
 
-`<tag>` is the task name plus any dropped features (for example `binary_no_ca_thal`), so different runs don't overwrite each other. Both scripts also print each results table and the tuned hyperparameters to the console.
+`<tag>` is the task name plus any dropped features (for example `binary_no_ca_thal`), so different runs don't overwrite each other. The two model scripts also print each results table and the tuned hyperparameters to the console.
+
+From `preprocessing_v1.py`:
+
+| File | Contents |
+| --- | --- |
+| `missingness_by_site.csv` | Percent missing for each feature at each site and pooled |
+| `missingness_heatmap.png` | Heatmap of the same table |
+| `preprocessed_v1.csv` | The v1-preprocessed dataset, fit on all rows, for exploration only (not committed) |
 
 ### Reusing the evaluation code
 
@@ -168,6 +181,32 @@ models = {
 }
 rows = run_loco(df, y, models, get_scoring("binary"))
 ```
+
+### Preprocessing v1
+
+`preprocessing_v1.py` offers an alternative preprocessing pipeline, `build_v1_preprocessor()`, that drops sparse features instead of imputing them:
+
+1. Drop every feature missing in more than 50% of the training rows (`threshold`), or exactly the features in a fixed `drop` list.
+2. Continuous features: median imputation, then standardization.
+3. Binary features (`sex`, `fbs`, `exang`): most-frequent imputation, then standardization.
+4. Categorical features (`cp`, `restecg`, `slope`, `thal`): most-frequent imputation, then one-hot encoding.
+
+The drop list is learned in `fit()`, so it can be used inside cross-validation the same way as `build_preprocessor`:
+
+```python
+from preprocessing_v1 import build_v1_preprocessor
+
+model = Pipeline(
+    [
+        ("prep", build_v1_preprocessor(drop=["ca", "thal"])),
+        ("model", LogisticRegression(max_iter=1000)),
+    ]
+)
+```
+
+Features close to the cutoff can be kept in some splits and dropped in others. With the 50% default, `thal` is kept in two of the four LOCO splits (Hungary or VA held out) and dropped in the rest. `slope` is missing in 50.1% of the training rows when Cleveland is held out, so it is dropped in that split only. Pass a fixed `drop` list when comparing results across splits.
+
+`preprocess_all()` fits the pipeline on every row and is meant only for exploring the data. Don't use its output to evaluate models, since the test rows would influence the imputation and scaling.
 
 ## Methodology
 
