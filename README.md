@@ -6,6 +6,14 @@ CptS 437 (Machine Learning) final project, Team 1, Washington State University.
 
 Most published heart disease models are trained and tested on the Cleveland cohort alone, so their reported accuracy may not hold at other hospitals. This project builds supervised classifiers that predict whether a patient has heart disease from 13 routine clinical measurements. It then measures how well those models generalize to patients from geographically distinct sites, where much of the data is missing.
 
+## Final presentation
+
+[![CPT_S 437 final presentation video](https://img.youtube.com/vi/6c_Ta0UNl7U/hqdefault.jpg)](https://youtu.be/6c_Ta0UNl7U)
+
+- **Video:** [CPT_S 437 Final Presentation](https://youtu.be/6c_Ta0UNl7U) on YouTube
+- **Slides:** [`PPT/CptS437_Present.pptx`](PPT/CptS437_Present.pptx)
+- **Final report:** [`FinalReport/Team1_Final_Report.pdf`](FinalReport/Team1_Final_Report.pdf)
+
 ## Team
 
 | Member | Responsibility |
@@ -66,6 +74,12 @@ CPTS_437_Heart_Disease_Prediction/
 ├── baseline_model.py        # baseline models + cross-validation scaffolding
 ├── ensemble_models.py       # Random Forest + XGBoost, error analysis, feature importance
 ├── preprocessing_v1.py      # unified dataset, missingness summary, v1 preprocessing pipeline
+├── FinalReport/
+│   └── Team1_Final_Report.pdf
+├── FinalVideo/
+│   └── FinalVideo.md        # link to the presentation video
+├── PPT/
+│   └── CptS437_Present.pptx
 ├── data/
 │   ├── processed.cleveland.data
 │   ├── processed.hungarian.data
